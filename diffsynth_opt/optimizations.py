@@ -596,6 +596,7 @@ class BlockDoubleBufferOffloader:
                 if offloader.use_fp8:
                     offloader.slots[cur_slot].update_fp8_scales(offloader.gpu_fp8_scales[i])
                 blk = offloader.slots[cur_slot].block
+                blk._active_block_idx = i
                 if hasattr(blk, "cross_attn"):
                     blk.cross_attn._active_block_idx = i
                 out = blk(*args, **kwargs)
