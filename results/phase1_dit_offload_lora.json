@@ -1,1 +1,327 @@
-{}
+{
+  "hardware": {
+    "device_name": "NVIDIA GeForce RTX 5060 Ti",
+    "compute_capability": [
+      12,
+      0
+    ],
+    "total_vram_gb": 15.93,
+    "torch_version": "2.11.0+cu128",
+    "cuda_version": "12.8"
+  },
+  "latent_shape": {
+    "f": 6,
+    "h": 30,
+    "w": 52,
+    "tokens": 9360
+  },
+  "dit_submodule_ledger": {
+    "norm_gate": {
+      "total_ms": 14.18,
+      "calls": 90,
+      "avg_ms": 0.1575,
+      "share_pct": 0.85
+    },
+    "self_attn": {
+      "total_ms": 1137.12,
+      "calls": 30,
+      "avg_ms": 37.9039,
+      "share_pct": 68.51
+    },
+    "cross_attn": {
+      "total_ms": 152.78,
+      "calls": 30,
+      "avg_ms": 5.0928,
+      "share_pct": 9.21
+    },
+    "ffn": {
+      "total_ms": 355.67,
+      "calls": 30,
+      "avg_ms": 11.8557,
+      "share_pct": 21.43
+    }
+  },
+  "upstream_blackwell_fp8_bug": {
+    "crashed": true,
+    "error_type": "RuntimeError",
+    "message": "Rowwise scaling is not currently supported on your device"
+  },
+  "dit_streaming_ablation": [
+    {
+      "config": "GPU_Resident_BF16_Baseline",
+      "category": "resident",
+      "step_ms": 1715.43,
+      "speedup_vs_resident": 1.0,
+      "peak_vram_alloc_mb": 3158.4,
+      "peak_vram_reserved_mb": 3766.0,
+      "rel_l2_err_vs_bf16": 0.0
+    },
+    {
+      "config": "GPU_Resident_FastWanOps",
+      "category": "resident",
+      "step_ms": 1582.74,
+      "speedup_vs_resident": 1.084,
+      "peak_vram_alloc_mb": 3317.2,
+      "peak_vram_reserved_mb": 3766.0,
+      "rel_l2_err_vs_bf16": 0.009083
+    },
+    {
+      "config": "GPU_Resident_FastWanOps_BlackwellFP8",
+      "category": "resident",
+      "step_ms": 1529.88,
+      "speedup_vs_resident": 1.121,
+      "peak_vram_alloc_mb": 2093.9,
+      "peak_vram_reserved_mb": 2590.0,
+      "rel_l2_err_vs_bf16": 0.041,
+      "fp8_info": {
+        "replaced_linear_layers": 300,
+        "weight_vram_saved_mb": 1327.5
+      }
+    },
+    {
+      "config": "Offload_Upstream_Legacy_BF16",
+      "category": "offload",
+      "step_ms": 2140.74,
+      "speedup_vs_resident": 0.801,
+      "speedup_vs_legacy_offload": 1.0,
+      "peak_vram_alloc_mb": 549.5,
+      "peak_vram_reserved_mb": 1052.0,
+      "rel_l2_err_vs_bf16": 0.0,
+      "audit": {
+        "total_wrapped_modules": 517,
+        "fast_prefetch_wrapped": 0,
+        "prefetch_eligible_at_default_64mb": 0,
+        "max_linear_weight_mb": 27.0,
+        "pinned_cpu_params": 0,
+        "unpinned_cpu_params": 825
+      }
+    },
+    {
+      "config": "Offload_Upstream_FastPrefetch_Default64MB",
+      "category": "offload",
+      "step_ms": 2147.77,
+      "speedup_vs_resident": 0.799,
+      "speedup_vs_legacy_offload": 0.997,
+      "peak_vram_alloc_mb": 549.5,
+      "peak_vram_reserved_mb": 1052.0,
+      "rel_l2_err_vs_bf16": 0.0,
+      "audit": {
+        "total_wrapped_modules": 517,
+        "fast_prefetch_wrapped": 517,
+        "prefetch_eligible_at_default_64mb": 0,
+        "max_linear_weight_mb": 27.0,
+        "pinned_cpu_params": 0,
+        "unpinned_cpu_params": 825
+      }
+    },
+    {
+      "config": "Offload_Upstream_FastPrefetch_Tuned1MB_Pinned",
+      "category": "offload",
+      "step_ms": 1863.78,
+      "speedup_vs_resident": 0.92,
+      "speedup_vs_legacy_offload": 1.149,
+      "peak_vram_alloc_mb": 580.3,
+      "peak_vram_reserved_mb": 1052.0,
+      "rel_l2_err_vs_bf16": 0.0,
+      "audit": {
+        "total_wrapped_modules": 517,
+        "fast_prefetch_wrapped": 517,
+        "prefetch_eligible_at_default_64mb": 0,
+        "max_linear_weight_mb": 27.0,
+        "pinned_cpu_params": 825,
+        "unpinned_cpu_params": 0
+      }
+    },
+    {
+      "config": "Offload_Ours_PackedPinned_BF16_Sync",
+      "category": "offload",
+      "step_ms": 1836.3,
+      "speedup_vs_resident": 0.934,
+      "speedup_vs_legacy_offload": 1.166,
+      "peak_vram_alloc_mb": 688.2,
+      "peak_vram_reserved_mb": 950.0,
+      "rel_l2_err_vs_bf16": 0.00908,
+      "offloader_stats": {
+        "mode": "bf16_sync",
+        "num_blocks": 30,
+        "per_block_packed_mb": 88.58,
+        "resident_gpu_slots": 1,
+        "resident_blocks_vram_mb": 88.58,
+        "total_pinned_host_mb": 2657.36,
+        "all_host_buffers_pinned": true
+      }
+    },
+    {
+      "config": "Offload_Ours_DoubleBuffer_BF16_Async",
+      "category": "offload",
+      "step_ms": 1614.98,
+      "speedup_vs_resident": 1.062,
+      "speedup_vs_legacy_offload": 1.326,
+      "peak_vram_alloc_mb": 776.2,
+      "peak_vram_reserved_mb": 1046.0,
+      "rel_l2_err_vs_bf16": 0.00908,
+      "offloader_stats": {
+        "mode": "bf16_double_buffer",
+        "num_blocks": 30,
+        "per_block_packed_mb": 88.58,
+        "resident_gpu_slots": 2,
+        "resident_blocks_vram_mb": 177.16,
+        "total_pinned_host_mb": 2657.36,
+        "all_host_buffers_pinned": true
+      }
+    },
+    {
+      "config": "Offload_Ours_DoubleBuffer_FP8_Blackwell",
+      "category": "offload",
+      "step_ms": 1533.09,
+      "speedup_vs_resident": 1.119,
+      "speedup_vs_legacy_offload": 1.396,
+      "peak_vram_alloc_mb": 767.8,
+      "peak_vram_reserved_mb": 1038.0,
+      "rel_l2_err_vs_bf16": 0.04108,
+      "offloader_stats": {
+        "mode": "fp8_double_buffer",
+        "num_blocks": 30,
+        "per_block_packed_mb": 44.33,
+        "resident_gpu_slots": 2,
+        "resident_blocks_vram_mb": 88.66,
+        "total_pinned_host_mb": 1329.86,
+        "all_host_buffers_pinned": true
+      }
+    }
+  ],
+  "lora_training_boundary": [
+    {
+      "video_frames": 17,
+      "latent_frames": 5,
+      "tokens": 7800,
+      "mode": "no_ckpt",
+      "status": "OOM",
+      "step_sec": null,
+      "peak_vram_alloc_mb": null,
+      "peak_vram_reserved_mb": null,
+      "ram_rss_mb": null
+    },
+    {
+      "video_frames": 17,
+      "latent_frames": 5,
+      "tokens": 7800,
+      "mode": "grad_ckpt",
+      "status": "OK",
+      "step_sec": 6.261,
+      "peak_vram_alloc_mb": 4444.6,
+      "peak_vram_reserved_mb": 5086.0,
+      "ram_rss_mb": 1656.1
+    },
+    {
+      "video_frames": 17,
+      "latent_frames": 5,
+      "tokens": 7800,
+      "mode": "grad_ckpt_cpu_offload",
+      "status": "OK",
+      "step_sec": 6.148,
+      "peak_vram_alloc_mb": 4444.1,
+      "peak_vram_reserved_mb": 5104.0,
+      "ram_rss_mb": 1657.2
+    },
+    {
+      "video_frames": 33,
+      "latent_frames": 9,
+      "tokens": 14040,
+      "mode": "no_ckpt",
+      "status": "OOM",
+      "step_sec": null,
+      "peak_vram_alloc_mb": null,
+      "peak_vram_reserved_mb": null,
+      "ram_rss_mb": null
+    },
+    {
+      "video_frames": 33,
+      "latent_frames": 9,
+      "tokens": 14040,
+      "mode": "grad_ckpt",
+      "status": "OK",
+      "step_sec": 15.359,
+      "peak_vram_alloc_mb": 5774.6,
+      "peak_vram_reserved_mb": 6534.0,
+      "ram_rss_mb": 1672.8
+    },
+    {
+      "video_frames": 33,
+      "latent_frames": 9,
+      "tokens": 14040,
+      "mode": "grad_ckpt_cpu_offload",
+      "status": "OK",
+      "step_sec": 15.398,
+      "peak_vram_alloc_mb": 5774.6,
+      "peak_vram_reserved_mb": 6534.0,
+      "ram_rss_mb": 1659.1
+    },
+    {
+      "video_frames": 49,
+      "latent_frames": 13,
+      "tokens": 20280,
+      "mode": "no_ckpt",
+      "status": "OOM",
+      "step_sec": null,
+      "peak_vram_alloc_mb": null,
+      "peak_vram_reserved_mb": null,
+      "ram_rss_mb": null
+    },
+    {
+      "video_frames": 49,
+      "latent_frames": 13,
+      "tokens": 20280,
+      "mode": "grad_ckpt",
+      "status": "OK",
+      "step_sec": 28.624,
+      "peak_vram_alloc_mb": 7104.1,
+      "peak_vram_reserved_mb": 8036.0,
+      "ram_rss_mb": 1470.8
+    },
+    {
+      "video_frames": 49,
+      "latent_frames": 13,
+      "tokens": 20280,
+      "mode": "grad_ckpt_cpu_offload",
+      "status": "OK",
+      "step_sec": 28.392,
+      "peak_vram_alloc_mb": 7104.1,
+      "peak_vram_reserved_mb": 8036.0,
+      "ram_rss_mb": 1471.9
+    },
+    {
+      "video_frames": 81,
+      "latent_frames": 21,
+      "tokens": 32760,
+      "mode": "no_ckpt",
+      "status": "OOM",
+      "step_sec": null,
+      "peak_vram_alloc_mb": null,
+      "peak_vram_reserved_mb": null,
+      "ram_rss_mb": null
+    },
+    {
+      "video_frames": 81,
+      "latent_frames": 21,
+      "tokens": 32760,
+      "mode": "grad_ckpt",
+      "status": "OK",
+      "step_sec": 69.277,
+      "peak_vram_alloc_mb": 9762.9,
+      "peak_vram_reserved_mb": 10994.0,
+      "ram_rss_mb": 1611.1
+    },
+    {
+      "video_frames": 81,
+      "latent_frames": 21,
+      "tokens": 32760,
+      "mode": "grad_ckpt_cpu_offload",
+      "status": "OK",
+      "step_sec": 66.563,
+      "peak_vram_alloc_mb": 9762.9,
+      "peak_vram_reserved_mb": 10994.0,
+      "ram_rss_mb": 1611.1
+    }
+  ]
+}
