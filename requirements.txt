@@ -1,0 +1,10 @@
+torch>=2.10.0
+diffsynth>=2.2.5
+modelscope>=1.40.0
+safetensors>=0.8.0
+einops>=0.8.0
+peft>=0.15.0
+scipy>=1.14.0
+matplotlib>=3.9.0
+psutil>=6.0.0
+pillow>=10.0.0
