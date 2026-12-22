@@ -8,3 +8,6 @@ scipy>=1.14.0
 matplotlib>=3.9.0
 psutil>=6.0.0
 pillow>=10.0.0
+# Optional (required for Fused Triton 128x64 3D Block-Sparse FlashAttention kernel):
+# Windows: pip install triton-windows>=3.9.0
+# Linux:   bundled with PyTorch CUDA

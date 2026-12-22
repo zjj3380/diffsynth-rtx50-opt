@@ -272,13 +272,187 @@ def plot_phase2(p2: dict) -> None:
         print(f"Saved {out_v}")
 
 
+def plot_phase3(sp_audit: dict | None, p3: dict | None) -> None:
+    # Figure 5: 3D Spatiotemporal Attention Sparsity Analysis + Kernel Scaling (21f / 49f / 81f)
+    if sp_audit is not None and p3 is not None:
+        fig, axes = plt.subplots(1, 3, figsize=(16.5, 4.9), gridspec_kw={"width_ratios": [1.15, 1.0, 1.15]})
+
+        # (a) Layer x Timestep Attention Concentration Heatmap (3D-Dyn Recall @ 30% keep)
+        ax = axes[0]
+        steps = sp_audit["sampled_steps"]
+        mat = np.zeros((len(steps), 30), dtype=np.float64)
+        for rec in sp_audit["per_step_layer_records"]:
+            si = steps.index(rec["step"])
+            mat[si, rec["layer"]] = rec["pred_3d_recall"]["0.30"] * 100.0
+        im = ax.imshow(mat, aspect="auto", cmap="YlGnBu", vmin=60.0, vmax=98.0)
+        ax.set_yticks(np.arange(len(steps)))
+        ax.set_yticklabels([f"Step {s}" for s in steps])
+        ax.set_xticks([0, 5, 10, 15, 20, 25, 29])
+        ax.set_xlabel("DiT Layer Index (0..29)")
+        ax.set_title("(a) 3D-Cube Attention Recall @ 30% Keep (%)")
+        cb = fig.colorbar(im, ax=ax, pad=0.02)
+        cb.set_label("Attention Mass Captured (%)")
+
+        # (b) Routing Recall Curves: Dynamic 3D-Cube vs 1D-Raster vs Local-3D vs Oracle
+        ax2 = axes[1]
+        curves = sp_audit["overall_recall_curves"]
+        krs = [10, 20, 30, 40, 50]
+        keys = ["0.10", "0.20", "0.30", "0.40", "0.50"]
+        ax2.plot(krs, [curves["oracle_3d_recall"][k] * 100 for k in keys], "--", color="#64748B", lw=1.8, marker="s", ms=5, label="Oracle 3D Upper Bound")
+        ax2.plot(krs, [curves["pred_3d_recall"][k] * 100 for k in keys], "-", color="#059669", lw=2.4, marker="o", ms=6, label="Ours: Dynamic 3D-Cube Top-K")
+        ax2.plot(krs, [curves["pred_1d_recall"][k] * 100 for k in keys], "-", color="#2563EB", lw=1.9, marker="^", ms=5.5, label="1D Raster Top-K")
+        ax2.plot(krs, [curves["local_3d_recall"][k] * 100 for k in keys], ":", color="#DC2626", lw=2.0, marker="x", ms=6, label="Static 3D Local Window")
+        ax2.set_xlabel("Retained Key/Value Blocks (%)")
+        ax2.set_ylabel("Captured Softmax Mass (%)")
+        ax2.set_title("(b) Routing Quality (All 5 Steps x 30 Layers)")
+        ax2.set_ylim(42, 100)
+        ax2.legend(loc="lower right", fontsize=8.1, frameon=True)
+
+        # (c) Operator Latency Scaling across 21f / 49f / 81f (Auto SDPA vs cuDNN vs Triton 3D-Sparse)
+        ax3 = axes[2]
+        krows = p3["attention_kernel_scaling"]
+        x = np.arange(len(krows))
+        w = 0.20
+        auto_ms = [r["auto_sdpa_ms"] for r in krows]
+        cdn_ms = [r["cudnn_fmha_ms"] for r in krows]
+        tri35 = [r["triton_sparse"]["0.35"]["ms"] for r in krows]
+        tri25 = [r["triton_sparse"]["0.25"]["ms"] for r in krows]
+
+        b1 = ax3.bar(x - 1.5 * w, auto_ms, width=w, color="#DC2626", label="Upstream Auto SDPA")
+        b2 = ax3.bar(x - 0.5 * w, cdn_ms, width=w, color="#2563EB", label="Strict cuDNN FMHA (Lossless)")
+        b3 = ax3.bar(x + 0.5 * w, tri35, width=w, color="#10B981", label="Triton 128x64 (keep=35%)")
+        b4 = ax3.bar(x + 1.5 * w, tri25, width=w, color="#047857", label="Triton 128x64 (keep=25%)")
+        ax3.set_xticks(x)
+        ax3.set_xticklabels([f"{r['video_frames']}f\n(S={r['tokens']:,})" for r in krows], fontsize=8.8)
+        ax3.set_ylabel("Single-Layer 3D Self-Attn Latency (ms, log)")
+        ax3.set_yscale("log")
+        ax3.set_ylim(3, max(auto_ms) * 2.4)
+        ax3.set_title("(c) Single-Layer Attention Kernel Scaling")
+        for idx, (ba, bt) in enumerate(zip(b1, b4)):
+            sp = krows[idx]["triton_sparse"]["0.25"]["speedup_vs_auto"]
+            ax3.text(bt.get_x() + bt.get_width() / 2, bt.get_height() * 1.15, f"{sp:.1f}x", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color="#065F46")
+        ax3.legend(loc="upper left", fontsize=7.8, frameon=True)
+
+        fig.suptitle("Wan2.1-T2V-1.3B 3D Spatiotemporal Attention Sparsity & Fused Triton 128x64 Kernel on RTX 5060 Ti (sm_120)", fontsize=12.5, fontweight="bold", y=0.99)
+        fig.tight_layout(rect=[0, 0, 1, 0.945])
+        out5 = RESULTS / "fig5_sparse_3d_attention_analysis.png"
+        fig.savefig(out5, dpi=180)
+        plt.close(fig)
+        print(f"Saved {out5}")
+
+    # Figure 6: Full-Stack E2E Synergy (Auto SDPA -> cuDNN -> FP8 -> Triton 3D-Sparse -> TeaCache -> Sub-4GB)
+    if p3 is not None and p3.get("e2e_sparse_stack"):
+        rows = p3["e2e_sparse_stack"]
+        fig, axes = plt.subplots(1, 2, figsize=(14.4, 5.4), gridspec_kw={"width_ratios": [1.1, 1.1]})
+
+        ax = axes[0]
+        y = np.arange(len(rows))
+        te = [r["text_enc_s"] for r in rows]
+        dit = [r["dit_total_s"] for r in rows]
+        vae = [r["vae_decode_s"] for r in rows]
+        other = [max(0.0, r["total_e2e_s"] - (r["text_enc_s"] + r["dit_total_s"] + r["vae_decode_s"])) for r in rows]
+
+        ax.barh(y, te, color="#6366F1", height=0.56, label="UMT5-XXL Text Enc")
+        ax.barh(y, dit, left=te, color="#2563EB", height=0.56, label="DiT Denoising (25 steps)")
+        left2 = [a + b for a, b in zip(te, dit)]
+        ax.barh(y, vae, left=left2, color="#0D9488", height=0.56, label="3D VAE Decode")
+        left3 = [a + b for a, b in zip(left2, vae)]
+        ax.barh(y, other, left=left3, color="#CBD5E1", height=0.56, label="Offload / Overhead")
+
+        ax.set_yticks(y)
+        ax.set_yticklabels([r["label"] for r in rows], fontsize=9.0)
+        ax.invert_yaxis()
+        ax.set_xlabel("End-to-End Generation Time (s, lower is better)")
+        ax.set_title("(a) Full-Stack Latency Breakdown (480x832, 21f)")
+        max_t = max(r["total_e2e_s"] for r in rows)
+        ax.set_xlim(0, max_t * 1.48)
+        for idx, r in enumerate(rows):
+            ax.text(r["total_e2e_s"] + max_t * 0.018, idx,
+                    f"{r['total_e2e_s']:.1f}s ({r['e2e_speedup']:.2f}x | DiT {r['dit_speedup']:.2f}x)",
+                    va="center", fontsize=8.3, fontweight="bold")
+        ax.legend(bbox_to_anchor=(0.5, -0.22), loc="upper center", ncol=2, fontsize=8.0, frameon=True)
+
+        ax2 = axes[1]
+        lat = [r["total_e2e_s"] for r in rows]
+        vram = [r["global_peak_vram_mb"] / 1024.0 for r in rows]
+        ssims = [r["ssim"] for r in rows]
+
+        sc = ax2.scatter(lat, vram, c=ssims, cmap="viridis", vmin=max(0.78, min(ssims) - 0.02), vmax=1.0,
+                         s=195, edgecolors="#0F172A", linewidth=1.4, zorder=4)
+        cb = fig.colorbar(sc, ax=ax2, pad=0.02)
+        cb.set_label("Frame-Avg SSIM vs S0 BF16 Ref")
+
+        offset_map = {
+            "S0_Upstream_Baseline": (-22, -46),
+            "S1_CuDNN_Lossless": (18, 16),
+            "S2_CuDNN_BlackwellFP8": (16, -46),
+            "S3_Triton3D_Sparse_FP8": (-52, 22),
+            "S4_FullStack_16GB": (-12, -46),
+            "S5_FullStack_Sub4GB": (22, 10),
+        }
+        for idx, r in enumerate(rows):
+            dx, dy = offset_map.get(r["id"], (8, 8))
+            psnr_str = "Ref" if r["psnr_db"] >= 99.0 else f"{r['psnr_db']:.1f}dB"
+            ax2.annotate(
+                f"{r['id'].split('_')[0]} ({psnr_str})\n{r['total_e2e_s']:.1f}s | {vram[idx]:.1f}G",
+                (lat[idx], vram[idx]),
+                xytext=(dx, dy), textcoords="offset points",
+                fontsize=8.1, fontweight="bold",
+                bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="#64748B", alpha=0.92),
+                arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.9, shrinkA=0, shrinkB=5),
+                zorder=5,
+            )
+
+        ax2.set_xlabel("End-to-End Latency (s, lower is better)")
+        ax2.set_ylabel("Global Peak Allocated VRAM (GB, lower is better)")
+        ax2.set_title("(b) Full-Stack Pareto: Latency vs Global Peak VRAM")
+        ax2.set_xlim(min(lat) * 0.72, max(lat) * 1.18)
+        ax2.set_ylim(0, max(vram) * 1.32)
+
+        fig.suptitle("Full-Stack Synergy: cuDNN FMHA + Fused Triton 3D-Sparse + Blackwell FP8 + TeaCache + 2-Slot Ring", fontsize=12.2, fontweight="bold", y=0.985)
+        fig.tight_layout(rect=[0, 0, 1, 0.945], w_pad=2.2)
+        out6 = RESULTS / "fig6_full_stack_3x_frontier.png"
+        fig.savefig(out6, dpi=180)
+        plt.close(fig)
+        print(f"Saved {out6}")
+
+        # Figure 7: Visual Keyframes for S0, S1 (Lossless cuDNN), S3 (Triton 3D-Sparse+FP8), S4 (Full Stack 16GB), S5 (Sub-4GB Full Stack)
+        pick = ["S0_Upstream_Baseline", "S1_CuDNN_Lossless", "S3_Triton3D_Sparse_FP8", "S4_FullStack_16GB", "S5_FullStack_Sub4GB"]
+        avail = [r for r in rows if r["id"] in pick and (RESULTS / r["contact_sheet"]).exists()]
+        if avail:
+            fig, axes = plt.subplots(len(avail), 1, figsize=(13.0, 2.25 * len(avail)))
+            if len(avail) == 1:
+                axes = [axes]
+            for ax, r in zip(axes, avail):
+                ax.imshow(Image.open(RESULTS / r["contact_sheet"]))
+                ax.axis("off")
+                psnr_str = "BF16 Reference" if r["psnr_db"] >= 99.0 else f"PSNR={r['psnr_db']:.2f} dB, SSIM={r['ssim']:.4f}"
+                ax.set_title(
+                    f"{r['label']}  |  E2E: {r['total_e2e_s']:.1f}s ({r['e2e_speedup']:.2f}x, DiT {r['dit_speedup']:.2f}x)  |  "
+                    f"Global Peak VRAM: {r['global_peak_vram_mb']/1024:.2f} GB  |  {psnr_str}",
+                    fontsize=9.8, loc="left", pad=4,
+                )
+            fig.suptitle("Full-Stack Visual Fidelity Check: Keyframes (t = 0, 5, 10, 15, 20) — Seed=42", fontsize=12, fontweight="bold", y=0.995)
+            fig.tight_layout(rect=[0, 0, 1, 0.97])
+            out7 = RESULTS / "fig7_sparse_stack_visual_comparison.png"
+            fig.savefig(out7, dpi=160)
+            plt.close(fig)
+            print(f"Saved {out7}")
+
+
 def main():
     p1_path = RESULTS / "phase1_dit_offload_lora.json"
     p2_path = RESULTS / "phase2_e2e_ablation.json"
+    sp_path = RESULTS / "phase3_attention_sparsity_audit.json"
+    p3_path = RESULTS / "phase3_sparse_attention_stack.json"
     if p1_path.exists():
         plot_phase1(json.loads(p1_path.read_text(encoding="utf-8")))
     if p2_path.exists():
         plot_phase2(json.loads(p2_path.read_text(encoding="utf-8")))
+    if sp_path.exists() or p3_path.exists():
+        sp_d = json.loads(sp_path.read_text(encoding="utf-8")) if sp_path.exists() else None
+        p3_d = json.loads(p3_path.read_text(encoding="utf-8")) if p3_path.exists() else None
+        plot_phase3(sp_d, p3_d)
 
 
 if __name__ == "__main__":
