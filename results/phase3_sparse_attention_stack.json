@@ -1,0 +1,261 @@
+{
+  "hardware": {
+    "device_name": "NVIDIA GeForce RTX 5060 Ti",
+    "compute_capability": [
+      12,
+      0
+    ],
+    "torch_version": "2.11.0+cu128",
+    "triton_available": true
+  },
+  "attention_kernel_scaling": [
+    {
+      "label": "21f (480x832)",
+      "video_frames": 21,
+      "grid": [
+        6,
+        30,
+        52
+      ],
+      "tokens": 9360,
+      "auto_sdpa_ms": 28.72,
+      "cudnn_fmha_ms": 11.73,
+      "cudnn_speedup_vs_auto": 2.45,
+      "triton_keep100_rel_err": 0.00214,
+      "triton_sparse": {
+        "0.50": {
+          "ms": 10.51,
+          "speedup_vs_auto": 2.733,
+          "speedup_vs_cudnn": 1.116,
+          "30_blocks_ms": 315.3
+        },
+        "0.35": {
+          "ms": 7.94,
+          "speedup_vs_auto": 3.619,
+          "speedup_vs_cudnn": 1.478,
+          "30_blocks_ms": 238.1
+        },
+        "0.25": {
+          "ms": 6.12,
+          "speedup_vs_auto": 4.691,
+          "speedup_vs_cudnn": 1.915,
+          "30_blocks_ms": 183.7
+        },
+        "0.20": {
+          "ms": 5.2,
+          "speedup_vs_auto": 5.525,
+          "speedup_vs_cudnn": 2.255,
+          "30_blocks_ms": 156.0
+        }
+      }
+    },
+    {
+      "label": "49f (480x832)",
+      "video_frames": 49,
+      "grid": [
+        13,
+        30,
+        52
+      ],
+      "tokens": 20280,
+      "auto_sdpa_ms": 132.38,
+      "cudnn_fmha_ms": 53.56,
+      "cudnn_speedup_vs_auto": 2.471,
+      "triton_keep100_rel_err": 0.00155,
+      "triton_sparse": {
+        "0.50": {
+          "ms": 44.84,
+          "speedup_vs_auto": 2.952,
+          "speedup_vs_cudnn": 1.194,
+          "30_blocks_ms": 1345.3
+        },
+        "0.35": {
+          "ms": 32.29,
+          "speedup_vs_auto": 4.1,
+          "speedup_vs_cudnn": 1.659,
+          "30_blocks_ms": 968.6
+        },
+        "0.25": {
+          "ms": 24.01,
+          "speedup_vs_auto": 5.514,
+          "speedup_vs_cudnn": 2.231,
+          "30_blocks_ms": 720.3
+        },
+        "0.20": {
+          "ms": 20.21,
+          "speedup_vs_auto": 6.549,
+          "speedup_vs_cudnn": 2.65,
+          "30_blocks_ms": 606.4
+        }
+      }
+    },
+    {
+      "label": "81f (480x832)",
+      "video_frames": 81,
+      "grid": [
+        21,
+        30,
+        52
+      ],
+      "tokens": 32760,
+      "auto_sdpa_ms": 344.02,
+      "cudnn_fmha_ms": 139.1,
+      "cudnn_speedup_vs_auto": 2.473,
+      "triton_keep100_rel_err": 0.0014,
+      "triton_sparse": {
+        "0.50": {
+          "ms": 112.96,
+          "speedup_vs_auto": 3.045,
+          "speedup_vs_cudnn": 1.231,
+          "30_blocks_ms": 3388.8
+        },
+        "0.35": {
+          "ms": 80.54,
+          "speedup_vs_auto": 4.271,
+          "speedup_vs_cudnn": 1.727,
+          "30_blocks_ms": 2416.3
+        },
+        "0.25": {
+          "ms": 58.78,
+          "speedup_vs_auto": 5.853,
+          "speedup_vs_cudnn": 2.367,
+          "30_blocks_ms": 1763.3
+        },
+        "0.20": {
+          "ms": 48.22,
+          "speedup_vs_auto": 7.134,
+          "speedup_vs_cudnn": 2.885,
+          "30_blocks_ms": 1446.7
+        }
+      }
+    }
+  ],
+  "e2e_sparse_stack": [
+    {
+      "id": "S0_Upstream_Baseline",
+      "label": "Upstream Baseline (Auto SDPA + BF16)",
+      "total_e2e_s": 102.92,
+      "text_enc_s": 0.64,
+      "dit_total_s": 87.47,
+      "dit_per_step_ms": 3498.8,
+      "vae_decode_s": 8.52,
+      "dit_peak_vram_mb": 3147.7,
+      "te_peak_vram_mb": 11096.0,
+      "vae_peak_vram_mb": 1286.4,
+      "global_peak_vram_mb": 11096.0,
+      "sparse_attn_calls": 0,
+      "dense_attn_calls": 0,
+      "psnr_db": 99.99,
+      "ssim": 1.0,
+      "mae_uint8": 0.0,
+      "contact_sheet": "frames_S0_Upstream_Baseline.png",
+      "e2e_speedup": 1.0,
+      "dit_speedup": 1.0
+    },
+    {
+      "id": "S1_CuDNN_Lossless",
+      "label": "Lossless: cuDNN FMHA + FastOps",
+      "total_e2e_s": 67.7,
+      "text_enc_s": 0.43,
+      "dit_total_s": 52.58,
+      "dit_per_step_ms": 2103.3,
+      "vae_decode_s": 8.18,
+      "dit_peak_vram_mb": 3825.2,
+      "te_peak_vram_mb": 11550.1,
+      "vae_peak_vram_mb": 1510.2,
+      "global_peak_vram_mb": 11550.1,
+      "sparse_attn_calls": 0,
+      "dense_attn_calls": 1500,
+      "psnr_db": 44.123,
+      "ssim": 0.987,
+      "mae_uint8": 0.846,
+      "contact_sheet": "frames_S1_CuDNN_Lossless.png",
+      "e2e_speedup": 1.52,
+      "dit_speedup": 1.664
+    },
+    {
+      "id": "S2_CuDNN_BlackwellFP8",
+      "label": "High-Fidelity: cuDNN + BW FP8",
+      "total_e2e_s": 62.0,
+      "text_enc_s": 0.42,
+      "dit_total_s": 48.32,
+      "dit_per_step_ms": 1932.8,
+      "vae_decode_s": 8.38,
+      "dit_peak_vram_mb": 2598.9,
+      "te_peak_vram_mb": 11550.6,
+      "vae_peak_vram_mb": 1486.6,
+      "global_peak_vram_mb": 11550.6,
+      "sparse_attn_calls": 0,
+      "dense_attn_calls": 1500,
+      "psnr_db": 32.055,
+      "ssim": 0.942,
+      "mae_uint8": 3.97,
+      "contact_sheet": "frames_S2_CuDNN_BlackwellFP8.png",
+      "e2e_speedup": 1.66,
+      "dit_speedup": 1.81
+    },
+    {
+      "id": "S3_Triton3D_Sparse_FP8",
+      "label": "Triton 3D-Sparse (35->25%) + BW FP8",
+      "total_e2e_s": 57.33,
+      "text_enc_s": 0.42,
+      "dit_total_s": 44.23,
+      "dit_per_step_ms": 1769.3,
+      "vae_decode_s": 8.72,
+      "dit_peak_vram_mb": 2628.8,
+      "te_peak_vram_mb": 11576.9,
+      "vae_peak_vram_mb": 1515.9,
+      "global_peak_vram_mb": 11576.9,
+      "sparse_attn_calls": 1102,
+      "dense_attn_calls": 398,
+      "psnr_db": 24.743,
+      "ssim": 0.8403,
+      "mae_uint8": 8.846,
+      "contact_sheet": "frames_S3_Triton3D_Sparse_FP8.png",
+      "e2e_speedup": 1.795,
+      "dit_speedup": 1.978
+    },
+    {
+      "id": "S4_FullStack_16GB",
+      "label": "Full Stack: Triton3D+FP8+Tea0.08",
+      "total_e2e_s": 40.62,
+      "text_enc_s": 0.42,
+      "dit_total_s": 28.19,
+      "dit_per_step_ms": 1127.6,
+      "vae_decode_s": 8.36,
+      "dit_peak_vram_mb": 2699.1,
+      "te_peak_vram_mb": 11579.6,
+      "vae_peak_vram_mb": 1565.0,
+      "global_peak_vram_mb": 11579.6,
+      "sparse_attn_calls": 638,
+      "dense_attn_calls": 322,
+      "psnr_db": 21.553,
+      "ssim": 0.8161,
+      "mae_uint8": 16.937,
+      "contact_sheet": "frames_S4_FullStack_16GB.png",
+      "e2e_speedup": 2.534,
+      "dit_speedup": 3.103
+    },
+    {
+      "id": "S5_FullStack_Sub4GB",
+      "label": "Sub-4GB: FP8 DB+Triton3D+Tea0.08",
+      "total_e2e_s": 45.66,
+      "text_enc_s": 8.1,
+      "dit_total_s": 28.58,
+      "dit_per_step_ms": 1143.3,
+      "vae_decode_s": 8.57,
+      "dit_peak_vram_mb": 1218.7,
+      "te_peak_vram_mb": 2641.8,
+      "vae_peak_vram_mb": 1958.0,
+      "global_peak_vram_mb": 2641.8,
+      "sparse_attn_calls": 638,
+      "dense_attn_calls": 322,
+      "psnr_db": 21.203,
+      "ssim": 0.81,
+      "mae_uint8": 17.633,
+      "contact_sheet": "frames_S5_FullStack_Sub4GB.png",
+      "e2e_speedup": 2.254,
+      "dit_speedup": 3.061
+    }
+  ]
+}
